@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RSS AutoPoster</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0faf5;color:#111;font-size:14px;min-height:100vh}
+.topbar{background:white;border-bottom:1px solid #d8ede4;display:flex;align-items:center;padding:0 28px;height:58px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:8px;margin-right:40px}
+.logo-icon{width:32px;height:32px;background:#00b87a;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px;fill:white}
+.logo-text{font-size:16px;font-weight:700;color:#111}
+.logo-text span{color:#00b87a}
+.nav-links{display:flex;align-items:center;gap:4px;flex:1}
+.nlink{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:30px;font-size:13px;color:#666;cursor:pointer;transition:all .15s;font-weight:500;border:none;background:none}
+.nlink:hover{color:#111;background:#f0faf5}
+.nlink.active{background:#00b87a;color:white}
+.nlink svg{width:14px;height:14px;flex-shrink:0}
+.topbar-right{display:flex;align-items:center;gap:16px;margin-left:auto}
+.user-name{font-size:13px;font-weight:600}
+.user-role{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em}
+.logout-btn{width:32px;height:32px;border-radius:50%;border:1px solid #ddd;background:white;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#888}
+.main{padding:32px 28px;max-width:960px}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:#888;margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.breadcrumb b{color:#333}
+.page-title{font-size:28px;font-weight:700;margin-bottom:4px}
+.page-sub{font-size:14px;color:#666;margin-bottom:24px}
+.panel{display:none}.panel.active{display:block}
+
+/* BUTTONS */
+.btn-green{background:#00b87a;color:white;border:none;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn-green:hover{background:#00a06a}
+.btn-outline{border:1.5px solid #ddd;background:white;border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;color:#333}
+.btn-outline:hover{background:#f5f5f5}
+.btn-danger{background:none;border:none;color:#e53e3e;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+
+/* METRICS */
+.metrics3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.mcard{background:white;border:1px solid #d8ede4;border-radius:16px;padding:24px}
+.mcard-label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.mcard-val{font-size:36px;font-weight:700;margin-bottom:4px}
+.mcard-sub{font-size:12px;color:#888}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.b-green{background:#d1fae5;color:#065f46}.b-info{background:#dbeafe;color:#1e40af}
+.b-amber{background:#fef3c7;color:#92400e}.b-purple{background:#ede9fe;color:#4c1d95}
+.b-red{background:#fee2e2;color:#991b1b}.b-gray{background:#f3f4f6;color:#374151}
+
+/* ACTIVITY */
+.activity-card{background:white;border:1px solid #d8ede4;border-radius:16px;overflow:hidden}
+.act-head{padding:16px 20px;border-bottom:1px solid #edf7f2;font-size:14px;font-weight:700}
+.act-row{display:grid;grid-template-columns:160px 80px 1fr;gap:12px;padding:11px 20px;border-bottom:1px solid #f0faf5;font-size:12px;align-items:center}
+.act-row:last-child{border-bottom:none}
+
+/* SETTINGS / BYOC */
+.byoc-card{background:white;border:1px solid #d8ede4;border-radius:16px;padding:24px;max-width:680px}
+.byoc-label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#00875a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.byoc-name{font-size:22px;font-weight:700;margin-bottom:3px}
+.byoc-id{font-size:13px;color:#888;margin-bottom:16px}
+.verified-box{background:#f0faf5;border:1px solid #b8e8d4;border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.secret-box{border:1px solid #e0e0e0;border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.secret-label{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.byoc-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.field-label{font-size:11px;font-weight:600;color:#666;margin-bottom:5px;display:block}
+input[type=text],input[type=password],input[type=url],select,textarea{width:100%;padding:9px 12px;border:1px solid #d8ede4;border-radius:8px;font-size:13px;outline:none;font-family:inherit;background:white;color:#111}
+input:focus,select:focus,textarea:focus{border-color:#00b87a}
+
+/* FB ACCOUNTS */
+.fb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fb-card{background:white;border:1px solid #d8ede4;border-radius:16px;padding:20px}
+.fb-card-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
+.fb-av{width:44px;height:44px;border-radius:50%;background:#d1fae5;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#00875a;overflow:hidden}
+.fb-av img{width:100%;height:100%;object-fit:cover}
+.fb-name{font-size:14px;font-weight:700}
+.fb-id{font-size:11px;color:#00875a;font-weight:500}
+.fb-actions{display:flex;gap:6px;margin-left:auto}
+.icon-btn{width:30px;height:30px;border:1px solid #e0e0e0;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:white;color:#666;border:1px solid #eee}
+.icon-btn:hover{background:#f5f5f5}
+.fb-meta{font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.byoc-pill{display:inline-flex;align-items:center;gap:5px;background:#00b87a;color:white;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600}
+.connect-account-btn{display:flex;align-items:center;gap:8px;border:1.5px solid #d8ede4;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;background:white;color:#111}
+.connect-account-btn:hover{background:#f0faf5;border-color:#00b87a}
+
+/* PAGES */
+.pages-stats{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.ps-chip{background:#d1fae5;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#065f46}
+.pages-active-label{font-size:15px;font-weight:700;margin-left:4px;color:#111}
+.search-row{display:flex;gap:10px;margin-bottom:20px}
+.search-wrap{flex:1;position:relative}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#aaa;pointer-events:none}
+.search-wrap input{width:100%;padding:10px 10px 10px 36px;border:1px solid #d8ede4;border-radius:10px;font-size:13px;background:white}
+.filter-sel{border:1px solid #d8ede4;border-radius:10px;background:white;padding:10px 14px;font-size:13px;color:#333;cursor:pointer}
+.page-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.page-card{background:white;border:1px solid #d8ede4;border-radius:16px;padding:20px;border-left:4px solid #00b87a}
+.page-card.paused{border-left-color:#ccc}
+.pc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.pc-name{font-size:16px;font-weight:700;margin-bottom:3px}
+.pc-id{font-size:11px;color:#888}
+.status-pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700}
+.s-active{background:#00b87a;color:white}.s-paused{background:#f3f4f6;color:#666}
+.pc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.pc-stat-box{border:1px solid #f0f0f0;border-radius:10px;padding:10px 12px}
+.pc-stat-label{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.pc-stat-val{font-size:18px;font-weight:700}
+.pc-stat-val.neg{color:#e53e3e}.pc-stat-val.pos{color:#00875a}
+.pc-meta{font-size:12px;color:#888;margin-bottom:10px;line-height:1.6}
+.rss-row{display:flex;align-items:center;gap:6px;background:#f0faf5;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:500;flex-wrap:wrap}
+.rss-dot{width:7px;height:7px;border-radius:50%;background:#00b87a;flex-shrink:0}
+.pc-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.pc-count{border:1px solid #f0f0f0;border-radius:8px;padding:8px;text-align:center}
+.pc-count-val{font-size:18px;font-weight:700}
+.cv-green{color:#00875a}.cv-gray{color:#666}.cv-red{color:#e53e3e}
+.pc-count-label{font-size:10px;color:#888;text-transform:uppercase;font-weight:700;margin-top:2px}
+.pc-footer{display:flex;align-items:center;justify-content:space-between}
+.pc-api-info{font-size:11px;color:#888}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center;z-index:200}
+.modal-bg.open{display:flex}
+.modal{background:white;border-radius:16px;width:580px;max-width:95vw;max-height:90vh;overflow-y:auto;flex-direction:column}
+.modal-top{padding:20px 24px;border-bottom:1px solid #f0f0f0;position:sticky;top:0;background:white;z-index:1}
+.modal-tabs{display:flex;gap:4px;margin-bottom:6px}
+.mtab{padding:8px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;color:#888;border:none;background:none}
+.mtab.active{background:#00b87a;color:white}
+.modal-body{padding:20px 24px}
+.modal-section-title{font-size:13px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between}
+.msearch{position:relative;margin-bottom:8px}
+.msearch svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:#aaa;pointer-events:none}
+.msearch input{width:100%;padding:9px 9px 9px 30px;border:1px solid #e0e0e0;border-radius:8px;font-size:13px}
+.acc-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1.5px solid transparent;border-radius:10px;cursor:pointer;transition:all .12s;margin-bottom:5px}
+.acc-row.selected{background:#f0faf5;border-color:#00b87a}
+.acc-row:hover:not(.selected){background:#f7fdf9}
+.acc-av{width:36px;height:36px;border-radius:50%;background:#d1fae5;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#00875a;overflow:hidden}
+.acc-av img{width:100%;height:100%;object-fit:cover}
+.acc-name{font-size:13px;font-weight:700}
+.acc-id{font-size:11px;color:#888}
+.page-row-m{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1.5px solid transparent;border-radius:10px;cursor:pointer;transition:all .12s;margin-bottom:5px}
+.page-row-m.selected{background:#f0faf5;border-color:#00b87a}
+.page-row-m:hover:not(.selected){background:#f7fdf9}
+.green-dot{width:9px;height:9px;border-radius:50%;background:#00b87a;margin-left:auto;flex-shrink:0}
+.modal-footer{padding:16px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:10px;position:sticky;bottom:0;background:white}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:#111;color:white;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;z-index:999;transform:translateY(100px);opacity:0;transition:all .3s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:#00b87a}.toast.error{background:#e53e3e}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:48px 20px;color:#888}
+.empty svg{width:48px;height:48px;margin:0 auto 16px;display:block;color:#ccc}
+.empty h3{font-size:16px;font-weight:700;margin-bottom:6px;color:#333}
+
+/* LOADER */
+.loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 18 18"><path d="M2 2h6v6H2zM10 2h6v6h-6zM2 10h6v6H2zM10 10h6v6h-6z"/></svg>
+    </div>
+    <div class="logo-text">RSS<span>Poster</span></div>
+  </div>
+  <div class="nav-links">
+    <button class="nlink active" data-panel="overview" onclick="goto('overview',this)">
+      <svg viewBox="0 0 14 14" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="8" y="1" width="5" height="5" rx="1"/><rect x="1" y="8" width="5" height="5" rx="1"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg>
+      Overview
+    </button>
+    <button class="nlink" data-panel="fbaccounts" onclick="goto('fbaccounts',this)">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="3" width="12" height="9" rx="1.5"/><rect x="3" y="1" width="3" height="4" rx="1"/><rect x="8" y="1" width="3" height="4" rx="1"/></svg>
+      FB Accounts
+    </button>
+    <button class="nlink" data-panel="pages" onclick="goto('pages',this)">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="5" r="3"/><path d="M2 12c0-2.76 2.24-5 5-5s5 2.24 5 5"/></svg>
+      Pages
+    </button>
+    <button class="nlink" data-panel="settings" onclick="goto('settings',this)">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="2.5"/><path d="M7 1v2M7 11v2M1 7h2M11 7h2M3.22 3.22l1.41 1.41M9.37 9.37l1.41 1.41M3.22 10.78l1.41-1.41M9.37 4.63l1.41-1.41"/></svg>
+      Settings
+    </button>
+  </div>
+  <div class="topbar-right">
+    <div>
+      <div class="user-name" id="user-name">Agency</div>
+      <div class="user-role">Agency</div>
+    </div>
+    <div class="logout-btn" title="Logout">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2H2v10h3M9 4l3 3-3 3M12 7H5"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- OVERVIEW -->
+<div id="panel-overview" class="panel active">
+  <div class="breadcrumb">
+    <svg width="11" height="11" viewBox="0 0 14 14" fill="currentColor"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="8" y="1" width="5" height="5" rx="1"/><rect x="1" y="8" width="5" height="5" rx="1"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg>
+    AGENCY › <b>OVERVIEW</b>
+  </div>
+  <div class="page-title">Overview</div>
+  <div class="page-sub">Your agency automation at a glance</div>
+  <div class="metrics3">
+    <div class="mcard"><div class="mcard-label">FB Accounts</div><div class="mcard-val" id="stat-accounts">—</div><div class="mcard-sub">Connected accounts</div></div>
+    <div class="mcard"><div class="mcard-label">Active Pages</div><div class="mcard-val" id="stat-pages">—</div><div class="mcard-sub">Automation running</div></div>
+    <div class="mcard"><div class="mcard-label">Posts today</div><div class="mcard-val" id="stat-posts">—</div><div class="mcard-sub">Successfully published</div></div>
+  </div>
+  <div class="act-head" style="background:white;border:1px solid #d8ede4;border-radius:16px 16px 0 0;border-bottom:none">Recent Activity</div>
+  <div class="activity-card" style="border-radius:0 0 16px 16px">
+    <div id="activity-list"><div class="act-row" style="color:#888;font-size:12px">Loading activity...</div></div>
+  </div>
+  <div style="margin-top:16px">
+    <button class="btn-green" onclick="runAll()">▶ Run all pages now</button>
+  </div>
+</div>
+
+<!-- FB ACCOUNTS -->
+<div id="panel-fbaccounts" class="panel">
+  <div class="breadcrumb">
+    <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="12" height="9" rx="1.5"/></svg>
+    AGENCY › <b>FB ACCOUNTS</b>
+  </div>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px">
+    <div>
+      <div class="page-title">Facebook accounts</div>
+      <div class="page-sub">Manage your connected Facebook accounts and their permissions.</div>
+    </div>
+    <button class="connect-account-btn" onclick="connectFacebook()">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="#1877f2"><path d="M7.5 1h-1v5H1v1h5.5v5h1V7H13V6H7.5z"/></svg>
+      Connect Facebook Account
+    </button>
+  </div>
+  <div class="fb-grid" id="fb-accounts-grid">
+    <div style="color:#888;font-size:13px">Loading accounts...</div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div id="panel-pages" class="panel">
+  <div class="breadcrumb">
+    <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="5" r="3"/><path d="M2 12c0-2.76 2.24-5 5-5s5 2.24 5 5"/></svg>
+    AGENCY › <b>PAGES</b>
+  </div>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px">
+    <div>
+      <div class="page-title">Manage pages</div>
+      <div class="page-sub">Connected Facebook pages for automated posting.</div>
+    </div>
+    <button class="btn-green" onclick="openAddPageModal()">+ Add Page</button>
+  </div>
+  <div class="pages-stats" id="pages-stats"></div>
+  <div class="search-row">
+    <div class="search-wrap">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="4"/><path d="M10 10l3 3"/></svg>
+      <input type="text" placeholder="Search pages or sources..." oninput="filterPages(this.value)">
+    </div>
+    <select class="filter-sel" onchange="filterPages()"><option value="">All Statuses</option><option value="active">Active</option><option value="paused">Paused</option></select>
+    <select class="filter-sel"><option>Newest First</option><option>Oldest First</option></select>
+  </div>
+  <div class="page-grid" id="pages-grid"><div style="color:#888;font-size:13px">Loading pages...</div></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="panel-settings" class="panel">
+  <div class="breadcrumb">
+    <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="7" cy="7" r="2.5"/><path d="M7 1v2M7 11v2M1 7h2M11 7h2"/></svg>
+    AGENCY › <b>SETTINGS</b>
+  </div>
+  <div class="page-title">Agency settings</div>
+  <div class="page-sub" style="margin-bottom:28px">Manage your agency configuration and API credentials.</div>
+
+  <!-- BYOC config -->
+  <div class="byoc-card" id="byoc-section">
+    <div class="byoc-label">
+      <svg width="16" height="16" viewBox="0 0 14 14" fill="#00875a"><path d="M7 1C4.24 1 2 3.24 2 6c0 2.09 1.27 3.9 3.1 4.7L5 12h4l-.1-1.3C10.73 9.9 12 8.09 12 6c0-2.76-2.24-5-5-5z"/></svg>
+      BYOC Configuration
+    </div>
+    <div id="byoc-content">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+
+  <!-- Image API keys -->
+  <div class="byoc-card" style="margin-top:16px">
+    <div class="byoc-label">
+      <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="#00875a" stroke-width="1.4"><circle cx="5" cy="9" r="3"/><path d="M8 6l4-4M10 2l2 2"/></svg>
+      Image Generation API Keys
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label class="field-label">fal.ai key (~$0.001/img)</label><input type="password" id="key-falai" placeholder="fal_…"></div>
+      <div><label class="field-label">Replicate token (~$0.002/img)</label><input type="password" id="key-replicate" placeholder="r8_…"></div>
+      <div><label class="field-label">Stability AI key (~$0.003/img)</label><input type="password" id="key-stability" placeholder="sk-…"></div>
+      <div><label class="field-label">Together AI key (~$0.002/img)</label><input type="password" id="key-together" placeholder="…"></div>
+      <div><label class="field-label">OpenAI key (~$0.040/img)</label><input type="password" id="key-openai" placeholder="sk-…"></div>
+      <div><label class="field-label">Google Gemini key (Imagen 3)</label><input type="password" id="key-gemini" placeholder="AI…"></div>
+    </div>
+    <div style="margin-top:14px">
+      <label class="field-label">Caption AI</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <select id="caption-ai-select"><option value="claude">Claude (Haiku)</option><option value="openai">GPT-4o mini</option><option value="gemini">Gemini Flash</option></select>
+        <input type="password" id="key-anthropic" placeholder="Anthropic API key (sk-ant-…)">
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label class="field-label">Caption prompt template</label>
+      <textarea id="caption-template" rows="3">Write a viral, engaging Facebook caption for this news: {headline}. Keep it under 3 sentences. Add 3 relevant hashtags.</textarea>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn-green" onclick="saveApiKeys()">Save API keys</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ADD PAGE MODAL -->
+<div class="modal-bg" id="modal-addpage">
+  <div class="modal">
+    <div class="modal-top">
+      <div style="font-size:12px;font-weight:700;color:#888;margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Add Page Automation</div>
+      <div class="modal-tabs">
+        <button class="mtab active" onclick="setModalTab('bulk',this)">Bulk Add</button>
+        <button class="mtab" onclick="setModalTab('single',this)">Single Add</button>
+      </div>
+      <div id="modal-sel-count" style="font-size:12px;color:#888;margin-top:6px">0 pages selected</div>
+    </div>
+    <div class="modal-body">
+      <!-- BULK TAB -->
+      <div id="modal-tab-bulk">
+        <div class="modal-section-title">Select Facebook Account <span id="modal-acc-count" style="font-size:12px;color:#00875a;font-weight:600"></span></div>
+        <div class="msearch"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="4"/><path d="M10 10l3 3"/></svg><input type="text" placeholder="Search connected accounts..." oninput="filterModalAccounts(this.value)"></div>
+        <div id="modal-accounts"></div>
+        <div id="modal-pages-section" style="display:none;margin-top:16px">
+          <div class="modal-section-title">Select Managed Pages</div>
+          <div class="msearch"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="4"/><path d="M10 10l3 3"/></svg><input type="text" placeholder="Search pages..." oninput="filterModalPages(this.value)"></div>
+          <div id="modal-fb-pages"></div>
+        </div>
+      </div>
+      <!-- SINGLE TAB -->
+      <div id="modal-tab-single" style="display:none">
+        <div style="display:grid;gap:10px">
+          <div><label class="field-label">Page name</label><input type="text" id="s-name" placeholder="e.g. Tech Pulse"></div>
+          <div><label class="field-label">Facebook Page ID</label><input type="text" id="s-pageid" placeholder="e.g. 123456789"></div>
+          <div><label class="field-label">Page Access Token</label><input type="password" id="s-token" placeholder="EAA…"></div>
+          <div><label class="field-label">Niche</label>
+            <select id="s-niche"><option>Technology</option><option>Sports</option><option>Celebrity</option><option>Finance</option><option>Travel</option><option>Health</option><option>Entertainment</option><option>Science</option><option>General</option></select>
+          </div>
+          <div><label class="field-label">Image API</label>
+            <select id="s-api"><option value="falai">fal.ai FLUX (~$0.001)</option><option value="replicate">Replicate FLUX (~$0.002)</option><option value="stability">Stability AI (~$0.003)</option><option value="together">Together AI (~$0.002)</option><option value="openai">OpenAI DALL-E 3 (~$0.040)</option><option value="gemini">Google Gemini Imagen</option></select>
+          </div>
+          <div><label class="field-label">Post frequency</label>
+            <select id="s-freq"><option value="1h">Every 1 hour</option><option value="2h" selected>Every 2 hours</option><option value="3h">Every 3 hours</option><option value="6h">Every 6 hours</option><option value="12h">Every 12 hours</option></select>
+          </div>
+          <div><label class="field-label">Languages</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px" id="s-langs">
+              <label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" value="en" checked> EN</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" value="ar"> AR</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" value="fr"> FR</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" value="es"> ES</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" value="ur"> UR</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" value="hi"> HI</label>
+            </div>
+          </div>
+          <div><label class="field-label">RSS Feeds (one per line)</label><textarea id="s-rss" rows="4" placeholder="https://feeds.feedburner.com/TechCrunch&#10;https://feeds.bbci.co.uk/news/rss.xml"></textarea></div>
+          <div><label class="field-label">Image style prefix (optional)</label><input type="text" id="s-style" placeholder="Breaking tech news: {headline}. Futuristic art."></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('modal-addpage')">Cancel</button>
+      <button class="btn-green" id="modal-add-btn" onclick="submitAddPage()">Add pages</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────
+let allPages = [];
+let allAccounts = [];
+let modalAccounts = [];
+let selectedModalAccId = null;
+let selectedModalPages = new Set();
+let modalTab = 'bulk';
+let settings = {};
+
+// ─── Navigation ──────────────────────────────────────────────
+function goto(panel, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nlink').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + panel).classList.add('active');
+  el.classList.add('active');
+  if (panel === 'overview') { loadStats(); loadActivity(); }
+  if (panel === 'fbaccounts') loadFbAccounts();
+  if (panel === 'pages') loadPages();
+  if (panel === 'settings') loadSettings();
+}
+
+// ─── API helper ──────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch('/api' + path, opts);
+  return res.json();
+}
+
+// ─── Toast ───────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────
+async function loadStats() {
+  const s = await api('GET', '/stats');
+  document.getElementById('stat-accounts').textContent = s.fbAccounts;
+  document.getElementById('stat-pages').textContent = s.activePages;
+  document.getElementById('stat-posts').textContent = s.postsToday;
+}
+
+async function loadActivity() {
+  const items = await api('GET', '/activity');
+  const el = document.getElementById('activity-list');
+  if (!items.length) { el.innerHTML = '<div class="act-row" style="color:#888">No activity yet</div>'; return; }
+  const typeMap = { SUCCESS:'b-green', ERROR:'b-red', INFO:'b-info', IMAGE:'b-purple', SKIP:'b-amber' };
+  el.innerHTML = items.slice(0, 20).map(a => `
+    <div class="act-row">
+      <span style="color:#888">${new Date(a.time).toLocaleString()}</span>
+      <span class="badge ${typeMap[a.type]||'b-gray'}">${a.type}</span>
+      <span>${a.message}</span>
+    </div>`).join('');
+}
+
+async function runAll() {
+  await api('POST', '/run-all');
+  toast('Running all active pages...', 'success');
+  setTimeout(() => { loadStats(); loadActivity(); }, 3000);
+}
+
+// ─── FB ACCOUNTS ─────────────────────────────────────────────
+async function loadFbAccounts() {
+  allAccounts = await api('GET', '/fb-accounts');
+  const grid = document.getElementById('fb-accounts-grid');
+  if (!allAccounts.length) {
+    grid.innerHTML = `<div class="empty"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1"><rect x="1" y="3" width="12" height="9" rx="1.5"/></svg><h3>No accounts connected</h3><p>Click "Connect Facebook Account" to get started</p></div>`;
+    return;
+  }
+  grid.innerHTML = allAccounts.map(a => {
+    const pageCount = (a.managed_pages || []).length;
+    return `
+    <div class="fb-card">
+      <div class="fb-card-head">
+        <div class="fb-av">${a.picture ? `<img src="${a.picture}" onerror="this.parentNode.textContent='${initials(a.name)}'">` : initials(a.name)}</div>
+        <div style="flex:1">
+          <div class="fb-name">${a.name}</div>
+          <div class="fb-id">ID: ${a.fb_id}</div>
+        </div>
+        <div class="fb-actions">
+          <div class="icon-btn" title="Refresh profile & pages" onclick="refreshAccount('${a.id}')">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 7A5 5 0 1 1 7 2"/><path d="M12 2v4h-4"/></svg>
+          </div>
+          <div class="icon-btn" style="color:#e53e3e" title="Delete" onclick="deleteAccount('${a.id}')">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h10M5 4V2h4v2M11 4l-1 8H4L3 4"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="fb-meta">
+        <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="12" height="9" rx="1.5"/><path d="M4 1v4M10 1v4"/></svg>
+        CONNECTED ${new Date(a.connected_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase()}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+        <div class="byoc-pill"><span style="width:7px;height:7px;background:white;border-radius:50%;display:inline-block"></span> BYOC Active</div>
+        <span style="font-size:12px;color:#00875a;font-weight:600">${pageCount} page${pageCount !== 1 ? 's' : ''} fetched</span>
+      </div>
+      ${pageCount > 0 ? `
+      <div style="margin-top:10px;border-top:1px solid #f0f0f0;padding-top:10px">
+        <div style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Managed pages</div>
+        ${(a.managed_pages||[]).slice(0,4).map(p => `
+          <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f7f7f7;font-size:12px">
+            <div style="width:28px;height:28px;border-radius:6px;background:#d1fae5;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#00875a;flex-shrink:0;overflow:hidden">
+              ${p.picture ? `<img src="${p.picture}" style="width:100%;height:100%;object-fit:cover">` : initials(p.name)}
+            </div>
+            <div style="flex:1;overflow:hidden">
+              <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</div>
+              <div style="color:#888;font-size:11px">${(p.fan_count||0).toLocaleString()} followers</div>
+            </div>
+          </div>`).join('')}
+        ${pageCount > 4 ? `<div style="font-size:11px;color:#888;margin-top:4px">+${pageCount - 4} more pages</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function connectFacebook() {
+  const res = await api('GET', '/auth/facebook');
+  if (res.url) window.location.href = res.url;
+  else toast('Configure FB App ID in Settings first', 'error');
+}
+
+async function deleteAccount(id) {
+  if (!confirm('Remove this Facebook account?')) return;
+  await api('DELETE', '/fb-accounts/' + id);
+  toast('Account removed');
+  loadFbAccounts();
+}
+
+async function refreshAccount(id) {
+  toast('Refreshing profile & pages from Facebook...');
+  try {
+    const res = await api('POST', '/fb-accounts/' + id + '/refresh');
+    if (res.ok) {
+      toast(`Refreshed! ${res.pages} pages fetched for ${res.name}`, 'success');
+      loadFbAccounts();
+    } else {
+      toast('Refresh failed: ' + (res.error || 'unknown error'), 'error');
+    }
+  } catch(e) { toast('Refresh error: ' + e.message, 'error'); }
+}
+
+// ─── PAGES ───────────────────────────────────────────────────
+async function loadPages() {
+  allPages = await api('GET', '/pages');
+  renderPages(allPages);
+  renderPageStats();
+}
+
+function renderPageStats() {
+  const total = allPages.length;
+  const followers = allPages.reduce((s, p) => s + (p.followers || 0), 0);
+  const el = document.getElementById('pages-stats');
+  el.innerHTML = `
+    <span class="ps-chip">${total} Total Pages</span>
+    <span class="ps-chip">${allPages.filter(p => p.active).length} Active</span>
+    <span class="pages-active-label">Active Automation Pages</span>`;
+}
+
+function renderPages(pages) {
+  const grid = document.getElementById('pages-grid');
+  if (!pages.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1"><circle cx="7" cy="5" r="3"/><path d="M2 12c0-2.76 2.24-5 5-5s5 2.24 5 5"/></svg><h3>No pages yet</h3><p>Click "+ Add Page" to connect your first Facebook page</p></div>`;
+    return;
+  }
+  grid.innerHTML = pages.map(p => {
+    const feeds = (p.rss_feeds || []).slice(0, 3).map(f => {
+      try { return new URL(f).hostname.replace('www.', ''); } catch { return f; }
+    });
+    return `
+    <div class="page-card ${p.active ? '' : 'paused'}">
+      <div class="pc-top">
+        <div><div class="pc-name">${p.name}</div><div class="pc-id">ID: ${p.page_id || '—'}</div></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:40px;height:40px;border-radius:10px;background:#d1fae5;display:flex;align-items:center;justify-content:center;font-weight:700;color:#00875a;font-size:13px">${initials(p.name)}</div>
+          <span class="status-pill ${p.active ? 's-active' : 's-paused'}" style="cursor:pointer" onclick="togglePage('${p.id}',${!p.active})">
+            <span style="width:7px;height:7px;${p.active ? 'background:white' : 'background:#aaa'};border-radius:50%;display:inline-block"></span>
+            ${p.active ? 'Active' : 'Paused'}
+          </span>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat-box"><div class="pc-stat-label">POSTS TOTAL</div><div class="pc-stat-val">${p.posts_total || 0}</div></div>
+        <div class="pc-stat-box"><div class="pc-stat-label">FAILED</div><div class="pc-stat-val ${(p.failed_total||0) > 0 ? 'neg' : ''}">${p.failed_total || 0}</div></div>
+      </div>
+      <div class="pc-meta">
+        <strong>${p.niche}</strong> · ${p.frequency || '2h'} · Added ${new Date(p.added_at).toLocaleDateString()}<br>
+        Languages: ${(p.languages||['en']).join(', ').toUpperCase()}
+      </div>
+      ${feeds.length ? `<div class="rss-row"><div class="rss-dot"></div>${feeds.join(' · ')}${p.rss_feeds.length > 3 ? ` +${p.rss_feeds.length-3} more` : ''}</div>` : '<div class="rss-row" style="background:#fff8e1;color:#b45309">⚠ No RSS feeds configured</div>'}
+      <div class="pc-counts">
+        <div class="pc-count"><div class="pc-count-val cv-green">${p.posts_today || 0}</div><div class="pc-count-label">Today</div></div>
+        <div class="pc-count"><div class="pc-count-val cv-gray">${p.posts_total || 0}</div><div class="pc-count-label">Total</div></div>
+        <div class="pc-count"><div class="pc-count-val cv-red">${p.failed_total || 0}</div><div class="pc-count-label">Failed</div></div>
+      </div>
+      <div class="pc-footer">
+        <div class="pc-api-info">${p.image_api || 'falai'} · Text overlay ${p.text_overlay !== false ? 'ON' : 'OFF'}</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-outline" style="font-size:11px;padding:6px 10px" onclick="runPage('${p.id}')">▶ Run now</button>
+          <button class="btn-danger" onclick="deletePage('${p.id}')">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h10M5 4V2h4v2M11 4l-1 8H4L3 4"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterPages(val) {
+  const q = (val || document.querySelector('.search-wrap input').value).toLowerCase();
+  const status = document.querySelector('.filter-sel').value;
+  const filtered = allPages.filter(p => {
+    const matchQ = !q || p.name.toLowerCase().includes(q) || (p.rss_feeds||[]).some(f => f.toLowerCase().includes(q));
+    const matchS = !status || (status === 'active' ? p.active : !p.active);
+    return matchQ && matchS;
+  });
+  renderPages(filtered);
+}
+
+async function togglePage(id, active) {
+  await api('PATCH', '/pages/' + id, { active });
+  loadPages();
+}
+
+async function runPage(id) {
+  await api('POST', '/pages/' + id + '/run');
+  toast('Running...', 'success');
+  setTimeout(loadStats, 3000);
+}
+
+async function deletePage(id) {
+  if (!confirm('Delete this page automation?')) return;
+  await api('DELETE', '/pages/' + id);
+  toast('Page removed');
+  loadPages();
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────
+async function loadSettings() {
+  settings = await api('GET', '/settings');
+  const byoc = document.getElementById('byoc-content');
+  if (settings.fb_app_id && settings.fb_app_secret) {
+    byoc.innerHTML = `
+      <div class="byoc-name">${settings.fb_app_name || 'App Configured'}</div>
+      <div class="byoc-id">App ID: ${settings.fb_app_id}</div>
+      <div class="verified-box">
+        <svg viewBox="0 0 20 20" fill="#00875a" width="20" height="20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+        <div><div style="font-size:13px;font-weight:700;color:#00875a">App Credentials Verified</div><div style="font-size:12px;color:#00875a;opacity:.8">Your agency is ready to connect Facebook accounts.</div></div>
+      </div>
+      <div class="secret-box">
+        <div><div class="secret-label">App Secret</div><div style="letter-spacing:2px;font-size:16px">●●●●●●●●●●●●●</div></div>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#aaa" stroke-width="1.5"><path d="M1 10s3-7 9-7 9 7 9 7-3 7-9 7-9-7-9-7z"/><circle cx="10" cy="10" r="3"/></svg>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+        <span style="font-size:12px;color:#888">ⓘ Remove existing accounts to update App ID.</span>
+        <button class="btn-outline" onclick="clearByoc()">Remove</button>
+      </div>`;
+  } else {
+    byoc.innerHTML = `
+      <div style="margin-bottom:14px;font-size:13px;color:#666">Enter your Facebook App credentials to enable OAuth account connections.</div>
+      <div class="byoc-form">
+        <div><label class="field-label">App ID</label><input type="text" id="byoc-appid" placeholder="e.g. 1489147046198731"></div>
+        <div><label class="field-label">App Secret</label><input type="password" id="byoc-secret" placeholder="Your app secret"></div>
+      </div>
+      <button class="btn-green" onclick="saveByoc()">Verify & Save</button>`;
+  }
+
+  document.getElementById('caption-ai-select').value = settings.caption_ai || 'claude';
+  if (settings.caption_template) document.getElementById('caption-template').value = settings.caption_template;
+  const keys = settings.api_keys || {};
+  ['falai','replicate','stability','together','openai','gemini','anthropic'].forEach(k => {
+    const el = document.getElementById('key-' + k);
+    if (el && keys[k]) el.placeholder = '●●●●●●● (saved)';
+  });
+}
+
+async function saveByoc() {
+  const app_id = document.getElementById('byoc-appid').value.trim();
+  const app_secret = document.getElementById('byoc-secret').value.trim();
+  if (!app_id || !app_secret) return toast('Enter both App ID and App Secret', 'error');
+  const res = await api('POST', '/settings/verify-byoc', { app_id, app_secret });
+  if (res.verified) { toast('Credentials verified!', 'success'); loadSettings(); }
+  else toast('Verification failed — check your credentials', 'error');
+}
+
+async function clearByoc() {
+  if (!confirm('Remove BYOC config? This will not delete connected accounts.')) return;
+  await api('POST', '/settings', { fb_app_id: '', fb_app_secret: '' });
+  loadSettings();
+}
+
+async function saveApiKeys() {
+  const keys = {};
+  ['falai','replicate','stability','together','openai','gemini','anthropic'].forEach(k => {
+    const el = document.getElementById('key-' + k);
+    if (el && el.value && !el.value.includes('●')) keys[k] = el.value;
+  });
+  const caption_ai = document.getElementById('caption-ai-select').value;
+  const caption_template = document.getElementById('caption-template').value;
+  await api('POST', '/settings', { api_keys: keys, caption_ai, caption_template });
+  toast('API keys saved!', 'success');
+}
+
+// ─── ADD PAGE MODAL ──────────────────────────────────────────
+async function openAddPageModal() {
+  selectedModalPages = new Set();
+  selectedModalAccId = null;
+  document.getElementById('modal-addpage').classList.add('open');
+  document.getElementById('modal-sel-count').textContent = '0 pages selected';
+  document.getElementById('modal-pages-section').style.display = 'none';
+  document.getElementById('modal-fb-pages').innerHTML = '';
+
+  allAccounts = await api('GET', '/fb-accounts');
+  modalAccounts = allAccounts;
+  document.getElementById('modal-acc-count').textContent = allAccounts.length + ' Connected';
+  renderModalAccounts(allAccounts);
+}
+
+function renderModalAccounts(accounts) {
+  document.getElementById('modal-accounts').innerHTML = accounts.map(a => `
+    <div class="acc-row ${selectedModalAccId === a.id ? 'selected' : ''}" onclick="selectModalAccount('${a.id}')">
+      <div class="acc-av">${a.picture ? `<img src="${a.picture}">` : initials(a.name)}</div>
+      <div><div class="acc-name">${a.name}</div><div class="acc-id">ID: ${a.fb_id}</div></div>
+      ${selectedModalAccId === a.id ? '<svg width="16" height="16" viewBox="0 0 14 14" fill="#00875a" style="margin-left:auto"><path fill-rule="evenodd" d="M7 13A6 6 0 107 1a6 6 0 000 12zm2.78-7.47a.75.75 0 00-1.06-1.06L6 7.19 5.28 6.47a.75.75 0 00-1.06 1.06l1.25 1.25a.75.75 0 001.06 0l3.25-3.25z" clip-rule="evenodd"/></svg>' : ''}
+    </div>`).join('') || '<div style="color:#888;font-size:13px;padding:10px">No connected accounts</div>';
+}
+
+async function selectModalAccount(id) {
+  selectedModalAccId = id;
+  selectedModalPages = new Set();
+  renderModalAccounts(modalAccounts);
+  document.getElementById('modal-pages-section').style.display = 'block';
+  document.getElementById('modal-sel-count').textContent = '0 pages selected';
+
+  // Use cached pages stored at OAuth time — no extra API call needed
+  const account = allAccounts.find(a => a.id === id);
+  const pages = account?.managed_pages || [];
+
+  if (!pages.length) {
+    document.getElementById('modal-fb-pages').innerHTML = '<div style="color:#888;font-size:13px;padding:10px">No pages found — try refreshing the account</div>';
+  } else {
+    renderModalPages(pages);
+  }
+}
+
+function renderModalPages(pages) {
+  document.getElementById('modal-fb-pages').innerHTML = pages.map(p => {
+    const pid = p.page_id || p.id;
+    const isSel = selectedModalPages.has(pid);
+    return `
+    <div class="page-row-m ${isSel ? 'selected' : ''}" onclick="toggleModalPage('${pid}','${p.name}',${p.fan_count||0})">
+      <div class="acc-av" style="border-radius:8px;overflow:hidden">
+        ${p.picture ? `<img src="${p.picture}" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.textContent='${initials(p.name)}'">` : initials(p.name)}
+      </div>
+      <div>
+        <div class="acc-name">${p.name}</div>
+        <div class="acc-id">ID: ${pid} · ${(p.fan_count||0).toLocaleString()} followers${p.category ? ' · ' + p.category : ''}</div>
+      </div>
+      ${isSel ? '<div class="green-dot"></div>' : ''}
+    </div>`;
+  }).join('') || '<div style="color:#888;font-size:13px;padding:10px">No pages found</div>';
+}
+
+function toggleModalPage(pid, name, fans) {
+  if (selectedModalPages.has(pid)) selectedModalPages.delete(pid);
+  else selectedModalPages.add(pid);
+  const count = selectedModalPages.size;
+  document.getElementById('modal-sel-count').textContent = count + ' page' + (count !== 1 ? 's' : '') + ' selected';
+  // Re-render to show updated dots
+  const account = allAccounts.find(a => a.id === selectedModalAccId);
+  if (account?.managed_pages) renderModalPages(account.managed_pages);
+}
+
+function filterModalAccounts(q) {
+  const filtered = modalAccounts.filter(a => a.name.toLowerCase().includes(q.toLowerCase()));
+  renderModalAccounts(filtered);
+}
+
+function filterModalPages(q) {}
+
+function setModalTab(tab, el) {
+  modalTab = tab;
+  document.querySelectorAll('.mtab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('modal-tab-bulk').style.display = tab === 'bulk' ? 'block' : 'none';
+  document.getElementById('modal-tab-single').style.display = tab === 'single' ? 'block' : 'none';
+}
+
+async function submitAddPage() {
+  const btn = document.getElementById('modal-add-btn');
+  btn.innerHTML = '<span class="loader"></span> Adding...';
+  btn.disabled = true;
+  try {
+    if (modalTab === 'single') {
+      const langs = [...document.querySelectorAll('#s-langs input:checked')].map(c => c.value);
+      const rssFeeds = document.getElementById('s-rss').value.trim().split('\n').filter(Boolean);
+      await api('POST', '/pages', {
+        name: document.getElementById('s-name').value,
+        page_id: document.getElementById('s-pageid').value,
+        page_token: document.getElementById('s-token').value,
+        niche: document.getElementById('s-niche').value,
+        image_api: document.getElementById('s-api').value,
+        frequency: document.getElementById('s-freq').value,
+        languages: langs,
+        rss_feeds: rssFeeds,
+        image_style_prefix: document.getElementById('s-style').value
+      });
+      toast('Page added!', 'success');
+    } else {
+      // Bulk: pass page_ids — server looks up stored page tokens automatically
+      const account = allAccounts.find(a => a.id === selectedModalAccId);
+      const pages = [...selectedModalPages].map(pid => {
+        const mp = (account?.managed_pages || []).find(p => (p.page_id||p.id) === pid);
+        return {
+          page_id: pid,
+          name: mp?.name || pid,
+          fb_account_id: selectedModalAccId,
+          niche: 'General',
+          rss_feeds: [],
+          frequency: '2h',
+          image_api: 'falai',
+          languages: ['en'],
+          fan_count: mp?.fan_count || 0
+        };
+      });
+      if (!pages.length) { toast('Select at least one page', 'error'); btn.innerHTML = 'Add pages'; btn.disabled = false; return; }
+      const res = await api('POST', '/pages/bulk', { pages });
+      toast(`${res.added} page(s) added! Configure RSS feeds in Pages tab.`, 'success');
+    }
+    closeModal('modal-addpage');
+    goto('pages', document.querySelector('[data-panel=pages]'));
+    loadPages();
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  } finally {
+    btn.innerHTML = 'Add pages';
+    btn.disabled = false;
+  }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('modal-addpage').addEventListener('click', e => { if (e.target.id === 'modal-addpage') closeModal('modal-addpage'); });
+
+// ─── Utils ───────────────────────────────────────────────────
+function initials(name) {
+  return (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+// ─── Init ────────────────────────────────────────────────────
+loadStats();
+loadActivity();
+
+// Auto-detect OAuth redirect result
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('connected')) {
+  const pagesCount = urlParams.get('pages') || '?';
+  toast(`Facebook account connected! ${pagesCount} pages fetched automatically.`, 'success');
+  goto('fbaccounts', document.querySelector('[data-panel=fbaccounts]'));
+  history.replaceState({}, '', '/');
+}
+if (urlParams.get('fb_error')) {
+  toast('FB connect error: ' + urlParams.get('fb_error'), 'error');
+  history.replaceState({}, '', '/');
+}
+
+setInterval(() => {
+  if (document.getElementById('panel-overview').classList.contains('active')) {
+    loadStats(); loadActivity();
+  }
+}, 30000);
+</script>
+</body>
+</html>
